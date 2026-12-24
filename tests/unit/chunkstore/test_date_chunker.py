@@ -72,6 +72,25 @@ def test_date_filter_with_pd_date_range():
     assert_frame_equal(c.filter(df, pd.date_range(dt(2016, 1, 1), dt(2017, 1, 1))), df)
 
 
+def test_to_chunks_sorts_index_before_grouping():
+    dates = pd.DatetimeIndex([dt(2016, 1, 2), dt(2016, 1, 1, 12), dt(2016, 1, 1)], name='date')
+    df = DataFrame({'data': [3, 2, 1]}, index=dates)
+
+    first, second = DateChunker().to_chunks(df)
+    assert_frame_equal(first[3], df.iloc[[2, 1]])
+    assert_frame_equal(second[3], df.iloc[[0]])
+
+
+def test_to_chunks_uses_group_bounds_for_nonleading_date_level():
+    index = MultiIndex.from_tuples([(1, dt(2016, 1, 2)), (2, dt(2016, 1, 1))], names=['id', 'date'])
+    df = DataFrame({'data': [2, 1]}, index=index)
+
+    for start, end, _, chunk in DateChunker().to_chunks(df):
+        date = chunk.index.get_level_values('date')[0]
+        assert start == date
+        assert end == date.replace(hour=23, minute=59, second=59, microsecond=999999)
+
+
 def test_to_chunks_exceptions():
     df = DataFrame(data={'data': [1, 2, 3]})
     c = DateChunker()

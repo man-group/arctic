@@ -26,9 +26,9 @@ class DateChunker(Chunker):
                   chunk_size, dataframe/series)
         """
         if 'date' in df.index.names:
-            dates = df.index.get_level_values('date')
             if not df.index.is_monotonic_increasing:
                 df = df.sort_index()
+            dates = df.index.get_level_values('date')
         elif 'date' in df.columns:
             dates = pd.DatetimeIndex(df.date)
             if not dates.is_monotonic_increasing:
@@ -43,12 +43,9 @@ class DateChunker(Chunker):
             raise Exception("Data must be datetime indexed or have a column named 'date'")
 
         period_obj = dates.to_period(chunk_size)
-        period_obj_reduced = period_obj.drop_duplicates()
-        count = 0
-        for _, g in df.groupby(period_obj._data):
-            start = period_obj_reduced[count].start_time.to_pydatetime(warn=False)
-            end = period_obj_reduced[count].end_time.to_pydatetime(warn=False)
-            count += 1
+        for period, g in df.groupby(period_obj._data):
+            start = period.start_time.to_pydatetime(warn=False)
+            end = period.end_time.to_pydatetime(warn=False)
             if func:
                 yield start, end, chunk_size, func(g)
             else:
